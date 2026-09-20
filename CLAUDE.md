@@ -60,19 +60,15 @@ Reddit 站点快速通道(走原生 API 而非抓 HTML)。
 ## 已知短板与残留风险
 
 - 上游引擎按 TLS 指纹风控(2026-08 集中爆发,searxng#6596):httpx 的
-  Python 指纹被识别,换出口 IP 无效。2026-09-01 处置:换
-  ikidd/searxng-impersonate 镜像(PR#5476 快照 8c630f6;官方 ghcr 仅
-  amd64,oracle-main 是 arm64 需自建,构建命令见 docker-compose.yml 注释)
-  + 启用 braveapi 官方 API 兜底(免费层,不受网页风控)。现状:brave/
-  braveapi 稳定,DDG 间歇(粘性 CAPTCHA 波动,impersonate 防新封,可自愈);
-  startpage 已禁用——2026-08 起上 Anubis PoW 防护(searxng#6520),挑战需
-  执行 JS,手动过码与 impersonate 均无效,待上游 PoW solver patch
-  (vojkovic/searxng cffi 分支)并入后重新启用。渠道扩充:braveapi 为
-  免费层(限 1 qps / 2000 次/月);mojeek 对本出口 403 disabled 待命;
-  karmasearch 同因 403 禁用;marginalia 需免费 API key 未申请(注意:
-  engines= 指定未加载引擎时 SearXNG 会静默退化为默认引擎集,极易
-  误判为引擎在工作);公共 SearXNG 实例聚合实测不可行(limiter+JSON
-  禁用);Serper 等需自写引擎文件,暂缓
+  Python 指纹被识别,换出口 IP 无效。2026-09-04 官方已合并 PR#6620
+  (底座迁移至 curl_cffi,原生支持 arm64/amd64),因此已切回官方镜像
+  ghcr.io/searxng/searxng:latest。当前引擎策略:启用 bing(网页端稳定输出)、
+  braveapi 官方 API 兜底(免费层,不受网页风控)、marginalia;DDG 间歇波动
+  (机房 IP 偶发 CAPTCHA);startpage 因 Anubis PoW 暂时禁用。MCP 搜索代码已增加
+  1 QPS 强制冷却(非缓存请求间隔 >= 1s),防止高频触发上游风控与 API 超额。
+  渠道扩充:braveapi 为免费层(限 1 qps / 2000 次/月);mojeek 对本出口 403
+  disabled 待命;karmasearch 同因 403 禁用;公共 SearXNG 实例聚合实测不可行
+  (limiter+JSON 禁用);Serper 等需自写引擎文件,暂缓
 - search 缓存 key 含全部查询参数:风控期间的空结果会被缓存 1h,重启
   mcp-server 可清空(dict+TTL 进程内缓存)
 - SPA/JS 渲染页面抓不到(实测 Power Apps Portal 站点仅拿到骨架);SearXNG
