@@ -25,6 +25,7 @@ def transport(handler):
 @pytest.fixture(autouse=True)
 def clean_cache():
     search_mod._cache = search_mod.TTLCache(ttl=60)
+    search_mod._last_search_time = 0.0
     yield
 
 
@@ -122,3 +123,41 @@ async def test_unresponsive_engines_absent_no_key():
         result = await search_mod._search_with_client(client, "test")
     assert "unresponsive_engines" not in result
     assert "hint" not in result
+
+
+async def test_search_cooling_interval_sleeps(monkeypatch):
+    sleep_calls = []
+
+    async def mock_sleep(seconds):
+        sleep_calls.append(seconds)
+
+    monkeypatch.setattr(search_mod.asyncio, "sleep", mock_sleep)
+
+    def handler(req):
+        return httpx.Response(200, json=SEARXNG_RESPONSE)
+
+    async with transport(handler) as client:
+        await search_mod._search_with_client(client, "query1")
+        assert len(sleep_calls) == 0
+
+        await search_mod._search_with_client(client, "query2")
+        assert len(sleep_calls) == 1
+        assert 0.0 < sleep_calls[0] <= 1.0
+
+
+async def test_search_cooling_cached_skips_sleep(monkeypatch):
+    sleep_calls = []
+
+    async def mock_sleep(seconds):
+        sleep_calls.append(seconds)
+
+    monkeypatch.setattr(search_mod.asyncio, "sleep", mock_sleep)
+
+    def handler(req):
+        return httpx.Response(200, json=SEARXNG_RESPONSE)
+
+    async with transport(handler) as client:
+        await search_mod._search_with_client(client, "same_query")
+        await search_mod._search_with_client(client, "same_query")
+        assert len(sleep_calls) == 0
+

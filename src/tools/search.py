@@ -4,17 +4,45 @@ answers/infoboxes/suggestions/corrections 是 SearXNG JSON API 原生返回,
 直接透传给 LLM 可省去后续 fetch 轮次。
 """
 
+import asyncio
 import json
 import logging
 import os
+import time
 
 import httpx
 
 from .cache import TTLCache
 
 SEARCH_TTL = 3600  # 1h;search 结果时效性比 fetch 敏感
+COOLING_INTERVAL = 1.0  # 1 QPS 强制冷却(秒)
 _cache: TTLCache = TTLCache(maxsize=256, ttl=SEARCH_TTL)
+_last_search_time: float = 0.0
+_search_lock: asyncio.Lock | None = None
 logger = logging.getLogger(__name__)
+
+
+def _get_search_lock() -> asyncio.Lock:
+    global _search_lock
+    if _search_lock is None:
+        _search_lock = asyncio.Lock()
+    return _search_lock
+
+
+async def _throttle_wait(interval: float = COOLING_INTERVAL) -> float:
+    """强制 1 QPS 冷却: 距离上次实际发出的搜索在 interval 秒以内则 sleep 等待。返回实际 sleep 秒数。"""
+    global _last_search_time
+    lock = _get_search_lock()
+    async with lock:
+        now = time.monotonic()
+        elapsed = now - _last_search_time
+        waited = 0.0
+        if elapsed < interval:
+            waited = interval - elapsed
+            logger.info("搜索触发 1 QPS 冷却, 等待 %.3fs", waited)
+            await asyncio.sleep(waited)
+        _last_search_time = time.monotonic()
+        return waited
 
 
 def _searxng_url() -> str:
@@ -34,6 +62,8 @@ async def _search_with_client(
     cached = _cache.get(cache_key)
     if cached is not None:
         return {**cached, "cached": True}
+
+    await _throttle_wait()
 
     params = {
         "q": query,
