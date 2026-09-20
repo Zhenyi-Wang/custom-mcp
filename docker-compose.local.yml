@@ -5,10 +5,8 @@ name: custom-mcp-local
 
 services:
   searxng:
-    # 与生产同款 impersonate fork(见 settings.yml 头部注释)。ghcr.io/ikidd
-    # 官方镜像仅 amd64,arm64 需源码自建(生产 compose 有构建命令);
-    # amd64 机器可直接用 ghcr.io/ikidd/searxng-impersonate:8c630f6
-    image: searxng-impersonate:8c630f6
+    # 官方镜像(2026-09-04 已合入 PR#6620,底层网络已迁移至 curl_cffi,原生支持 arm64/amd64)
+    image: ghcr.io/searxng/searxng:latest
     restart: unless-stopped
     volumes:
       - ./searxng/settings.yml:/etc/searxng/settings.yml:ro

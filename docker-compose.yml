@@ -2,14 +2,8 @@ name: custom-mcp
 
 services:
   searxng:
-    # impersonate fork(PR#5476 固定快照 8c630f6):上游引擎按 TLS 指纹风控
-    # (httpx 指纹被识别),见 searxng/settings.yml 头部注释与 searxng#6596。
-    # 官方 ghcr 镜像只有 amd64,oracle-main 是 arm64,需在 oracle-main 上自建:
-    #   git clone https://github.com/ikidd/searxng-impersonate.git /tmp/searxng-impersonate
-    #   cd /tmp/searxng-impersonate
-    #   docker build -f container/builder.dockerfile -t localhost/searxng/searxng:builder .
-    #   docker build -f container/dist.dockerfile -t searxng-impersonate:8c630f6 .
-    image: searxng-impersonate:8c630f6
+    # 官方镜像(2026-09-04 已合入 PR#6620,底层网络已迁移至 curl_cffi,原生支持 arm64/amd64)
+    image: ghcr.io/searxng/searxng:latest
     restart: unless-stopped
     volumes:
       - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
