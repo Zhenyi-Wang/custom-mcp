@@ -1,3 +1,4 @@
+import logging
 import os
 
 from fastmcp import FastMCP
@@ -7,6 +8,10 @@ from starlette.types import ASGIApp, Scope, Receive, Send
 
 from .tools.search import web_search
 from .tools.fetch import web_fetch
+
+# uvicorn 不给应用 logger 配 handler,root logger 默认 WARNING,
+# 不加这行 search 的冷却日志(INFO)在生产会整条被吞
+logging.basicConfig(level=logging.INFO)
 
 mcp = FastMCP("searxng-mcp")
 mcp.tool()(web_search)
