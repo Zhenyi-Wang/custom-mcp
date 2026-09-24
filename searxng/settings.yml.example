@@ -8,6 +8,11 @@ search:
   formats:
     - html
     - json
+  # 429 连坐时长:包内默认 180s 太长——一次偶发 429(brave 免费层贴线限速)
+  # 会让该引擎停摆 3 分钟,期间所有搜索的聚合质量下降。
+  # 改 30s:快速恢复,又不至于 0(0 = 惩罚期内每搜必真发,易刺激上游升级风控)
+  suspended_times:
+    SearxEngineTooManyRequests: 30
 
 server:
   port: 8080
