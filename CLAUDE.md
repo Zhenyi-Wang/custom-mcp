@@ -5,12 +5,21 @@
 常用命令:
 
 ```bash
-uv run pytest                                      # 全量测试(60 用例)
+uv run pytest                                      # 全量测试(62 用例)
 docker compose -f docker-compose.local.yml up -d   # 本地试跑环境(与生产隔离)
 scripts/mcp-call.sh <tool> '<json>'                # 调用本地 MCP 工具验证
 ./sync.sh --rebuild                                # 部署生产(oracle-main)
 ./sync.sh --searxng                                # 换 .env 引擎 key 后:渲染+同步+重启 searxng
 ```
+
+- **改 searxng 引擎/搜索配置必须改 `searxng/settings.yml.example`**:`settings.yml` 是
+  sync.sh 每次运行时从模板 + .env 用 envsubst 渲染的产物(整文件覆盖写,真实 key
+  不入库),直接改 settings.yml 下次部署即丢失
+- `search.py` 的 1.5s 冷却前提是**单进程**(Dockerfile 无 --workers、compose 无
+  replicas);多进程/多副本部署会静默失效(每进程各一份冷却)
+- searxng 的 429 连坐时长已从包内默认 180s 调到 30s(settings.yml.example 的
+  `search.suspended_times`):避免一次偶发 429 让引擎停摆 3 分钟;设 0 禁用连坐
+  会在上游惩罚期每搜必真发,不建议
 
 - 工具签名只增带默认值参数,返回 dict 保留旧字段(向后兼容)
 - search 缓存 1h(key 含全部查询参数),fetch 缓存 24h(key 为 URL、存未切片原文)
@@ -62,10 +71,14 @@ Reddit 站点快速通道(走原生 API 而非抓 HTML)。
 - 上游引擎按 TLS 指纹风控(2026-08 集中爆发,searxng#6596):httpx 的
   Python 指纹被识别,换出口 IP 无效。2026-09-04 官方已合并 PR#6620
   (底座迁移至 curl_cffi,原生支持 arm64/amd64),因此已切回官方镜像
-  ghcr.io/searxng/searxng:latest。当前引擎策略:启用 bing(网页端稳定输出)、
-  braveapi 官方 API 兜底(免费层,不受网页风控)、marginalia;DDG 间歇波动
-  (机房 IP 偶发 CAPTCHA);startpage 因 Anubis PoW 暂时禁用。MCP 搜索代码已增加
-  1 QPS 强制冷却(非缓存请求间隔 >= 1s),防止高频触发上游风控与 API 超额。
+  ghcr.io/searxng/searxng:latest。当前引擎策略(2026-09-24):启用 bing、
+  duckduckgo web(#6658 新引擎,主站端点+impersonate firefox+JS challenge
+  求解,替换持续 403 的老 duckduckgo;settings 注册名带空格)、braveapi
+  官方 API 兜底(免费层,不受网页风控)、marginalia;brave 网页版对本出口
+  常态 IP 风控挂起(不影响其他引擎,留任);wikidata 因云 IP 段被 Wikimedia
+  区别对待常态 429,禁用;startpage 因 Anubis PoW 暂时禁用。MCP 搜索冷却
+  1.5s(brave 免费层 1 qps 是 1 秒滑动窗口按到达计,1.0s 贴线实测仍会偶发
+  429;searxng 的 429 连坐时长也已调至 30s)
   渠道扩充:braveapi 为免费层(限 1 qps / 2000 次/月);mojeek 对本出口 403
   disabled 待命;karmasearch 同因 403 禁用;公共 SearXNG 实例聚合实测不可行
   (limiter+JSON 禁用);Serper 等需自写引擎文件,暂缓
