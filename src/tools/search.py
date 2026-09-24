@@ -15,7 +15,10 @@ import httpx
 from .cache import TTLCache
 
 SEARCH_TTL = 3600  # 1h;search 结果时效性比 fetch 敏感
-COOLING_INTERVAL = 1.0  # 1 QPS 强制冷却(秒)
+# 冷却 1.5s 而非 1.0s:brave 免费层标称 1 qps,但 1.0s 贴线满速实测仍会
+# 周期性 429(2026-09-24 生产实测,3h 内 3 次,两次发生在无并发背景时段)。
+# 1.5s 留出抖动余量;braveapi 配额 2000 次/月,降到 0.67 qps 无感知
+COOLING_INTERVAL = 1.5  # 强制冷却间隔(秒)
 _cache: TTLCache = TTLCache(maxsize=256, ttl=SEARCH_TTL)
 _last_search_time: float = 0.0
 _search_lock: asyncio.Lock | None = None

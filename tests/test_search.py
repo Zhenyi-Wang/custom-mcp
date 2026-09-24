@@ -142,7 +142,7 @@ async def test_search_cooling_interval_sleeps(monkeypatch):
 
         await search_mod._search_with_client(client, "query2")
         assert len(sleep_calls) == 1
-        assert 0.0 < sleep_calls[0] <= 1.0
+        assert 0.0 < sleep_calls[0] <= search_mod.COOLING_INTERVAL
 
 
 async def test_search_cooling_cached_skips_sleep(monkeypatch):
