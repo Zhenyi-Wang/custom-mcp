@@ -25,8 +25,17 @@ server:
 # 默认按真实浏览器 TLS/HTTP 指纹出站。
 engines:
   - name: brave
+  # 老引擎走 html.duckduckgo.com POST 端点,对本出口(oracle 机房 IP)持续
+  # 403/CAPTCHA,每次搜索白打请求并污染 unres;指纹层已由 #6620 修复但该
+  # 端点仍按 IP 段风控,故禁用,换 #6658 修好的 duckduckgo_web
   - name: duckduckgo
-  - name: bing
+    disabled: true
+  # #6658(2026-09-10 合入,2026.9.18+ 镜像已含):主站端点 + impersonate
+  # firefox TLS 指纹 + JS challenge 求解,默认 disabled 须显式启用。
+  # 坑:settings 注册名是 "duckduckgo web"(带空格),duckduckgo_web 只是
+  # 模块名,写错 name 会被静默忽略;若实测仍被 IP 段风控(CAPTCHA),
+  # 回滚为启用 duckduckgo 即可
+  - name: duckduckgo web
     disabled: false
   # startpage 已上 Anubis PoW 防护(2026-08,searxng#6520):挑战要求执行
   # JS 计算,浏览器无感通过、SearXNG 无法通过,手动过码/impersonate 均无效;
@@ -57,4 +66,8 @@ engines:
   - name: karmasearch
     disabled: true
   - name: karmasearch videos
+    disabled: true
+  # wikidata 只供 infobox 增强,对云厂商 IP 段被 Wikimedia 全局区别对待,
+  # 常态 429/timeout(2026-09-24 实测 6/8 失败),禁用换响应干净
+  - name: wikidata
     disabled: true
