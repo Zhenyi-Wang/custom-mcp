@@ -23,7 +23,8 @@ async def health(request: Request):
     return JSONResponse({"status": "ok"})
 
 
-_base_app: ASGIApp = mcp.http_app()
+# 无状态 HTTP 模式：避免客户端异常断开或未发 DELETE /mcp 时在内存中无限堆积 session
+_base_app: ASGIApp = mcp.http_app(stateless_http=True)
 
 
 class TokenAuthMiddleware:
