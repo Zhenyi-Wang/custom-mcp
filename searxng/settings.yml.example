@@ -39,6 +39,15 @@ engines:
     disabled: false
   - name: bing
     disabled: false
+  # Keenable(2026-08 出生态,前 Yandex 搜索团队):自建 100B+ 页独立索引的
+  # 语义搜索,官方 JSON API 不吃网页风控,与 bing/ddg 正交。api_key 由 .env
+  # 的 KEENABLE_API_KEY 渲染:留空走 keyless(/v1/search/public,按出口 IP
+  # 限速,实测 1000 次/小时,个人量级够用);填 key 切 /v1/search,组织自身
+  # 10 次/秒 + 每月 10 万次免费。留意:免 key 档官方会记录查询内容,
+  # 敏感查询绕开它;默认条目 disabled: true 须显式启用
+  - name: keenable
+    api_key: "${KEENABLE_API_KEY}"
+    disabled: false
   # startpage 已上 Anubis PoW 防护(2026-08,searxng#6520):挑战要求执行
   # JS 计算,浏览器无感通过、SearXNG 无法通过,手动过码/impersonate 均无效;
   # 待上游 PoW solver(vojkovic/searxng cffi 分支)并入后再启用
