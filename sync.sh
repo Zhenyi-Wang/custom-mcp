@@ -21,7 +21,7 @@ if [[ ! -f "$ENV_FILE" ]]; then
     echo "错误: 找不到 $ENV_FILE,从备份恢复: scp oracle:/root/secrets/custom-mcp.env .env" >&2
     exit 1
 fi
-for var in BRAVE_API_KEY MARGINALIA_API_KEY MCP_TOKEN; do
+for var in BRAVE_API_KEY MARGINALIA_API_KEY MCP_TOKEN EXA_API_KEY; do
     if ! grep -q "^${var}=." "$ENV_FILE"; then
         echo "错误: .env 缺少 ${var},渲染会产出空 key 导致引擎初始化失败" >&2
         exit 1

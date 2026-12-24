@@ -48,6 +48,15 @@ engines:
   - name: keenable
     api_key: "${KEENABLE_API_KEY}"
     disabled: false
+  # Exa:embedding 语义检索索引(YC 系,2026-12 完成 $7B 估值轮融资),官方
+  # API key 认证,不吃网页风控。免费层每月 $10 credits(auto 档 ≈1400 次
+  # /月,lite 档 ≈2500 次/月),额度有限当补充渠道用,权重别放高;key 从
+  # dashboard.exa.ai 注册获取。上游默认条目 inactive: true 须显式启用;
+  # 空值渲染 api_key: "" 会导致引擎加载失败(sync.sh 校验拦截)
+  - name: exaapi
+    api_key: "${EXA_API_KEY}"
+    inactive: false
+    disabled: false
   # startpage 已上 Anubis PoW 防护(2026-08,searxng#6520):挑战要求执行
   # JS 计算,浏览器无感通过、SearXNG 无法通过,手动过码/impersonate 均无效;
   # 待上游 PoW solver(vojkovic/searxng cffi 分支)并入后再启用
