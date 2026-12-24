@@ -105,6 +105,10 @@ Reddit 站点快速通道(走原生 API 而非抓 HTML)。
 
 ## 密钥与恢复
 
+- ⚠️ 增删/更换 `.env` 里的引擎 key 之前,必须先改 `searxng/settings.yml.example`
+  (占位符 + 注释),再动 `.env`:模板是 envsubst 渲染的源头,顺序反了会出现
+  「模板引用了 `.env` 没有的变量」(渲染成空 key,引擎加载失败)或「key 配了
+  模板没引用」(白配,不生效);设为必填的 key 要同步加进 sync.sh 校验清单
 - 密钥只存两处:本地 `.env`(不入库)与
   `oracle:/root/secrets/custom-mcp.env`(root:600 备份,sync.sh 不会
   碰它)。重新 clone 后从备份恢复:`scp` 回来改名为 `.env` 即可;
